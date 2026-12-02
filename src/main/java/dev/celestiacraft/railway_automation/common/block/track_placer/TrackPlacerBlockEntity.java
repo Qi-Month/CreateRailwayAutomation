@@ -25,7 +25,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -89,30 +88,18 @@ public class TrackPlacerBlockEntity extends SmartBlockEntity implements IHaveGog
 
 	/**
 	 * 手持轨道方块点击放置器时用它校验：要铺设的轨道同时决定铺设的材质
-	 * <p>
-	 * 只认 Create 本体的轨道。其它模组（例如汽鸣铁道）的轨道同样实现 {@link ITrackBlock}，
-	 * 但它们的轨距与模型和原版轨道不通用，放进来会让预览与实际铺设的形状对不上，
-	 * 所以在显式支持之前一律拒绝。
 	 */
 	public static boolean isValidTrackFilter(ItemStack stack) {
 		return !stack.isEmpty()
 				&& stack.getItem() instanceof BlockItem blockItem
-				&& isCreateTrack(blockItem.getBlock());
-	}
-
-	/**
-	 * 是否为 Create 本体的轨道方块：既实现 {@link ITrackBlock}，又注册在 {@code create} 命名空间下
-	 */
-	public static boolean isCreateTrack(Block block) {
-		return block instanceof ITrackBlock
-				&& "create".equals(BuiltInRegistries.BLOCK.getKey(block).getNamespace());
+				&& blockItem.getBlock() instanceof ITrackBlock;
 	}
 
 	/**
 	 * 地基槽只接受普通方块：要铺设的轨道由手持轨道右键指定，不能拿来当铺路材料
 	 * <p>
 	 * Create 的 {@code invalid_for_track_paving} 标签只排除了支架，所以这里额外排除所有实现
-	 * {@link ITrackBlock} 的方块，避免把任何模组的轨道当成地基材料。
+	 * {@link ITrackBlock} 的方块——Create 本体的轨道与汽鸣铁道的宽轨、窄轨、单轨、幻渺轨道都在此列。
 	 */
 	public static boolean isValidPaveFilter(ItemStack stack) {
 		return !stack.isEmpty()
@@ -135,6 +122,13 @@ public class TrackPlacerBlockEntity extends SmartBlockEntity implements IHaveGog
 		if (level != null && !level.isClientSide()) {
 			refreshBuilder(level);
 		}
+	}
+
+	/**
+	 * 当前设置的轨道模板，未设置时为空栈
+	 */
+	public ItemStack getPlacedTrack() {
+		return placedTrack;
 	}
 
 	/**
